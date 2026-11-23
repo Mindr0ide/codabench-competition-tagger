@@ -2,14 +2,14 @@
 
 A lightweight 3-step pipeline to automatically classify and tag Codabench competitions (*Machine Learning Domain*, *Fields of Application*, *Conferences*, or any custom taxonomy).
 
-```
-[PostgreSQL] ---> 1. export.py  ---> output/competitions_to_tag.json
-                                               │
-                                               ▼
-[Ollama / GPU] <--- 2. predict.py <────────────┘
-      │
-      ▼
-output/predicted_tags.json ---> 3. import_tags.py ---> [PostgreSQL Updated!]
+```text
+[Codabench DB] ──▶ 1. export.py ──▶ competitions_to_tag.json
+                                            │
+                                            ▼
+    [Ollama] ◀────────────────────▶ 2. predict.py
+                                            │
+                                            ▼
+[Codabench DB] ◀── 3. import_tags.py ◀── predicted_tags.json
 ```
 
 ---
@@ -42,7 +42,7 @@ docker compose exec django python export.py -o output/competitions_to_tag.json
 
 ### 2. Predict tags (Inference Server)
 
-> **Tip**: You can adapt the model to any Ollama model depending on your hardware specs (e.g., `qwen2.5:14b` is recommended for high accuracy with ~9 GB VRAM, or `qwen2.5:7b` for lighter setups with < 8 GB VRAM).
+> **Tip**: You can adapt the model to any Ollama model depending on your hardware specs (e.g., `qwen2.5:14b` is recommended for good accuracy with ~9 GB VRAM, or `qwen2.5:7b` for lighter setups with < 8 GB VRAM).
 
 ```bash
 # 1. Pull model (e.g. 14b)
@@ -126,7 +126,7 @@ Runs LLM classification via Ollama and title-based regex matching for conference
 | `-l, --limit` | Limit number of competitions to process | `All` |
 
 ### 3. `import_tags.py`
-Validates predicted tags against the database and applies them atomically.
+Validates predicted tags against the database and applies them if the tags exist in the database.
 
 | Flag | Description | Default |
 |---|---|---|
