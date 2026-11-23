@@ -56,7 +56,7 @@ python3 predict.py \
     --workers 1
 ```
 
-> **Progressive saving & resuming**: `predict.py` saves results as each competition is processed. If interrupted, simply re-run the same command—it will resume automatically without re-processing completed competitions.
+`predict.py` saves results as each competition is processed. If interrupted, simply re-run the same command—it will resume automatically without re-processing completed competitions.
 
 ---
 
@@ -70,7 +70,7 @@ docker compose exec django python import_tags.py -i output/predicted_tags.json -
 docker compose exec django python import_tags.py -i output/predicted_tags.json
 ```
 
-> **Database safety**: `import_tags.py` pre-validates all tags in memory before executing a single atomic transaction. It never creates arbitrary tags: if an unknown or missing tag is encountered, it fails immediately and aborts before any database modification.
+`import_tags.py` pre-validates all tags in memory before executing a single atomic transaction. It never creates arbitrary tags: if an unknown or missing tag is encountered, it fails immediately and aborts before any database modification.
 
 ---
 
@@ -100,7 +100,7 @@ To customize tag definitions or add custom categories/regex rules, edit [`taxono
 
 ---
 
-## 🛠️ CLI Reference
+## 🛠️ Scripts Options
 
 ### 1. `export.py`
 Exports competitions and active database taxonomy (`TagCategory` & `Tag`) to JSON.
