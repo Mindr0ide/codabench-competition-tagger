@@ -56,7 +56,7 @@ python3 predict.py \
     --workers 1
 ```
 
-> **Progressive saving & resuming**: `predict.py` saves results atomically as each competition is processed. If interrupted, simply re-run the same command—it will resume automatically without re-processing completed competitions.
+> **Progressive saving & resuming**: `predict.py` saves results as each competition is processed. If interrupted, simply re-run the same command—it will resume automatically without re-processing completed competitions.
 
 ---
 
