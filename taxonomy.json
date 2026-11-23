@@ -1,0 +1,60 @@
+{
+  "Machine Learning Domain": {
+    "mode": "llm",
+    "tags": {
+      "Computer Vision": "Image classification, object detection, segmentation, video tracking, OCR, visual inspection, facial recognition, satellite image feature extraction.",
+      "NLP": "Natural language processing, text classification, sentiment analysis, NER, question answering, machine translation, text summarization, syntax/semantic parsing.",
+      "Tabular": "Structured datasets, tabular CSV/spreadsheets, relational databases, customer churn, tabular regression or classification, credit scoring, tree-based models.",
+      "Time Series": "Temporal sequential data, forecasting, sensor streams, financial stock price movements over time, seasonality/trend analysis, sequential anomaly detection.",
+      "LLM": "Large language models, instruction tuning, prompt engineering, RAG (Retrieval-Augmented Generation), conversational agents, reasoning with LLMs.",
+      "Generative AI": "Synthetic content generation: image synthesis (Diffusion, GANs), video generation, audio/music synthesis, text-to-image/video/3D, neural rendering.",
+      "Reinforcement Learning": "RL agents, policy optimization, Q-learning, gaming environments (chess, Atari, Go), robotics control policies, decision making in dynamic environments.",
+      "Audio": "Speech recognition (ASR), audio event detection, voice/speaker identification, music information retrieval, acoustic signal processing.",
+      "Graphs": "Graph Neural Networks (GNN), molecular/chemical graphs (SMILES, proteins), citation networks, social networks, knowledge graphs, link prediction.",
+      "Multimodal": "Competitions combining multiple distinct data modalities (e.g., image + text, video + audio, tabular + text, vision-language models).",
+      "AutoML": "Automated machine learning, neural architecture search (NAS), automated hyperparameter optimization, meta-learning pipelines.",
+      "Algorithms": "Pure algorithmic challenges, mathematical optimization, combinatorial problems, competitive programming, sorting/searching benchmarks.",
+      "Other": "Use ONLY when none of the specific domains above clearly apply. Never combine 'Other' with any specific domain."
+    }
+  },
+  "Fields of Application": {
+    "mode": "llm",
+    "tags": {
+      "Healthcare": "Clinical medicine, medical imaging (MRI, CT, X-ray), disease diagnosis, patient EHR records, drug dosage, hospital care.",
+      "Biology": "Bioinformatics, genomics, genetics, DNA/RNA sequences, proteomics, cell biology, molecular modeling, neuroscience, species biodiversity.",
+      "Finance": "Banking, stock market prediction, algorithmic trading, fraud detection, credit risk scoring, insurance, cryptocurrency, macroeconomic modeling.",
+      "E-commerce": "Online retail, product recommendations, customer churn, click-through rate (CTR), user purchase behavior, digital advertising, sales forecasting.",
+      "Earth Observation": "Satellite imagery, aerial remote sensing, land use/land cover classification, geospatial mapping, deforestation tracking, urban expansion.",
+      "Climate": "Meteorology, weather prediction, climate change modeling, extreme weather events, greenhouse gas emissions, oceanography, atmospheric science.",
+      "Energy": "Power grid management, renewable energy (solar/wind output forecasting), battery life/state, oil/gas consumption, energy efficiency.",
+      "Robotics": "Robot motion planning, robotic manipulation/arms, drone navigation, autonomous driving perception and control, SLAM, sensorimotor control.",
+      "Security": "Cybersecurity, network intrusion detection, malware analysis, vulnerability detection, privacy, authentication, threat intelligence, spam/phishing detection.",
+      "Transportation": "Traffic flow forecasting, vehicle routing, logistics, public transit systems, road accident prediction, supply chain optimization, fleet management.",
+      "Agriculture": "Crop yield prediction, plant disease identification, smart farming, precision agriculture, soil and harvest monitoring, livestock monitoring.",
+      "Sports": "Athletic performance tracking, match score/winner prediction, player tracking/pose estimation, sports video analytics, fantasy sports, biomechanics.",
+      "Education": "Use STRICTLY AND ONLY for: 1) Course/classroom assignments created by a teacher/professor for enrolled students (e.g. university homework, classroom projects, exam/course competitions); OR 2) Problems directly analyzing the education system / EdTech (e.g. predicting student dropouts, automated essay grading, learning analytics).",
+      "Media": "Social media analysis, news articles, journalism, entertainment, digital content moderation, television/streaming media, viral trend prediction.",
+      "Linguistics": "Dialect identification, phonetics, syntax/grammar analysis, language typology, morphological analysis, low-resource languages, language evolution.",
+      "Astronomy": "Space telescopes, galaxy classification, exoplanet detection, cosmological data, gravitational waves, stellar physics, astronomical surveys.",
+      "Legal": "Court judgments, contract analysis, legal document retrieval, statutory analysis, regulatory compliance, judicial decision prediction.",
+      "Other": "Use ONLY when none of the specific application fields above clearly apply. Never combine 'Other' with any specific field."
+    }
+  },
+  "Conference": {
+    "mode": "regex",
+    "tags": {
+      "NeurIPS": ["neurips", "\\bnips\\b"],
+      "CVPR": ["\\bcvpr\\b"],
+      "ICML": ["\\bicml\\b"],
+      "ICLR": ["\\biclr\\b"],
+      "ICCV": ["\\biccv\\b"],
+      "ECCV": ["\\beccv\\b"],
+      "ACL": ["\\bacl\\b"],
+      "MICCAI": ["\\bmiccai\\b"],
+      "NAACL": ["\\bnaacl\\b"],
+      "WSDM": ["\\bwsdm\\b"],
+      "ECML PKDD": ["\\becml\\b", "\\bpkdd\\b"],
+      "SemEval": ["\\bsemeval\\b"]
+    }
+  }
+}
