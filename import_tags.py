@@ -7,7 +7,6 @@ Features:
 - Executes updates inside a single atomic transaction using bulk competition lookup.
 
 Usage:
-    docker compose exec django python import_tags.py -i output/predicted_tags.json --dry-run
     docker compose exec django python import_tags.py -i output/predicted_tags.json
 """
 

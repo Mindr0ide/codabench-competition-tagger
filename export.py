@@ -3,7 +3,6 @@
 
 Usage:
     docker compose exec django python export.py -o output/competitions_to_tag.json
-    docker compose exec django python export.py --all --limit 10
 """
 
 import argparse

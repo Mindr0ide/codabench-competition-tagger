@@ -1,4 +1,9 @@
-"""Taxonomy loader, dynamic JSON Schema generator, and prompt builder."""
+"""Taxonomy loader, dynamic JSON Schema generator, prompt builder, and title regex matcher.
+
+
+Note: PROMPT_FOOTER below contains negative rules and few-shot examples tailored to the default
+Codabench taxonomy. Edit it if you replace the default categories with a custom taxonomy.
+"""
 
 import json
 import os
