@@ -38,6 +38,8 @@ def parse_args():
     parser.add_argument("-m", "--model", default=os.environ.get("QWEN_MODEL", "qwen2.5:14b"), help="Installed Ollama model name.")
     parser.add_argument("-w", "--workers", type=int, default=2, help="Concurrent worker threads.")
     parser.add_argument("-l", "--limit", type=int, default=None, help="Limit total competitions to process.")
+    parser.add_argument("--think", action="store_true", help="Enable native thinking mode for reasoning models (e.g. qwen3, deepseek-r1).")
+    parser.add_argument("--num-predict", type=int, default=512, help="Maximum tokens to generate per competition (e.g. raise to 2048 when using --think).")
     return parser.parse_args()
 
 
@@ -125,7 +127,7 @@ _thread_clients = threading.local()
 
 def get_client(host: str) -> Client:
     if not getattr(_thread_clients, "client", None):
-        _thread_clients.client = Client(host=host, timeout=45.0)
+        _thread_clients.client = Client(host=host, timeout=120.0)
     return _thread_clients.client
 
 
@@ -137,10 +139,15 @@ def query_llm(
     output_schema: Dict,
     llm_categories: List[str],
     taxonomy: Dict,
+    think: bool = False,
+    num_predict: int = 512,
 ) -> Dict[str, List[str]]:
+    use_think_param = True
+
     for attempt in range(3):
         try:
             client = get_client(host)
+            chat_kwargs = {"think": think} if use_think_param else {}
             resp = client.chat(
                 model=model,
                 messages=[
@@ -148,7 +155,8 @@ def query_llm(
                     {"role": "user", "content": f"Classify this competition:\n\n{text}"},
                 ],
                 format=output_schema,
-                options={"temperature": 0.0, "num_predict": 220},
+                options={"temperature": 0.0, "num_predict": num_predict},
+                **chat_kwargs,
             )
             data = json.loads(resp.message.content)
             result = {}
@@ -160,10 +168,15 @@ def query_llm(
                 fallback = ["Other"] if "Other" in allowed else [next(iter(allowed))]
                 result[cat] = predicted or fallback
             return result
-        except Exception:
+        except Exception as exc:
+            if use_think_param and "think" in str(exc).lower():
+                use_think_param = False
+                continue
+            print(f"[!] LLM attempt {attempt + 1}/3 failed: {exc}", flush=True)
             _thread_clients.client = None
             time.sleep(1 + attempt)
 
+    print("[!] All 3 LLM attempts failed — falling back to ['Other'].", flush=True)
     result = {}
     for cat in llm_categories:
         allowed = set(taxonomy[cat]["tags"].keys())
@@ -270,6 +283,8 @@ def main():
             output_schema,
             llm_categories,
             taxonomy,
+            think=args.think,
+            num_predict=args.num_predict,
         )
         regex_tags = extract_regex_tags(title, taxonomy)
 

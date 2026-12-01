@@ -39,17 +39,21 @@ def parse_args():
 
 
 def extract_record_tags(rec: dict) -> list:
-    """Extract flat list of tag names from a record's 'tags' dict (or legacy keys)."""
+    """Extract list of (category_or_none, tag_name) pairs from a record's 'tags' dict (or legacy keys)."""
     tags_field = rec.get("tags")
     if isinstance(tags_field, dict):
-        names = []
-        for val in tags_field.values():
+        pairs = []
+        for cat_name, val in tags_field.items():
             if isinstance(val, list):
-                names.extend(val)
+                pairs.extend((cat_name, t) for t in val)
             elif isinstance(val, str):
-                names.append(val)
-        return names
-    return (rec.get("domains") or []) + (rec.get("fields") or []) + (rec.get("conferences") or [])
+                pairs.append((cat_name, val))
+        return pairs
+    pairs = []
+    for key, cat in (("domains", "Machine Learning Domain"), ("fields", "Fields of Application"), ("conferences", "Conference")):
+        for t in (rec.get(key) or []):
+            pairs.append((cat, t))
+    return pairs
 
 
 def main():
@@ -67,10 +71,12 @@ def main():
         sys.exit(f"[ERROR] Input file not found: '{args.input}'")
 
     # 1. Load existing tags from database (strictly read-only, NO creation)
-    tag_lookup = {t.name.strip().lower(): t for t in Tag.objects.select_related("category").all()}
-    if not tag_lookup:
+    all_db_tags = list(Tag.objects.select_related("category").all())
+    if not all_db_tags:
         sys.exit("\n[ERROR] No tags found in database! Please initialize your database tags first.\n")
-    print(f"[✓] Database verified: {len(tag_lookup)} existing tags loaded from DB.")
+    tag_lookup_by_cat = {(t.category.name.strip().lower(), t.name.strip().lower()): t for t in all_db_tags}
+    tag_lookup_by_name = {t.name.strip().lower(): t for t in all_db_tags}
+    print(f"[✓] Database verified: {len(all_db_tags)} existing tags loaded from DB.")
 
     # 2. Load input JSON
     with open(args.input, "r", encoding="utf-8") as f:
@@ -89,16 +95,17 @@ def main():
         cid = rec.get("id")
         if not cid:
             continue
-        raw_tags = extract_record_tags(rec)
+        raw_pairs = extract_record_tags(rec)
         comp_tags = []
-        for t in raw_tags:
+        for cat_name, t in raw_pairs:
             cleaned = t.strip() if isinstance(t, str) else ""
             if not cleaned:
                 continue
-            tag_obj = tag_lookup.get(cleaned.lower())
+            cat_key = cat_name.strip().lower() if isinstance(cat_name, str) else ""
+            tag_obj = tag_lookup_by_cat.get((cat_key, cleaned.lower())) or tag_lookup_by_name.get(cleaned.lower())
             if not tag_obj:
                 sys.exit(
-                    f"\n[ERROR] Tag '{cleaned}' (comp #{cid} '{rec.get('title', '')}') does NOT exist in database!\n"
+                    f"\n[ERROR] Tag '{cleaned}' (category '{cat_name}', comp #{cid} '{rec.get('title', '')}') does NOT exist in database!\n"
                     "Aborting import before any database modification.\n"
                 )
             if tag_obj not in comp_tags:
@@ -127,20 +134,22 @@ def main():
                     comp.tags.add(*comp_tags)
 
             updated += 1
-            tag_names = [t.name for t in comp_tags]
-            for t_name in tag_names:
-                tag_stats[t_name] = tag_stats.get(t_name, 0) + 1
+            for t in comp_tags:
+                cat_stats = tag_stats.setdefault(t.category.name, {})
+                cat_stats[t.name] = cat_stats.get(t.name, 0) + 1
 
-            print(f"[{i:4d}/{len(validated_plan):4d}] Comp #{cid:<5} '{comp.title[:28]}..' -> {tag_names}")
+            print(f"[{i:4d}/{len(validated_plan):4d}] Comp #{cid:<5} '{comp.title[:28]}..' -> {[t.name for t in comp_tags]}")
 
     elapsed = time.time() - t0
     print("\n" + "=" * 60)
     print(f"[✓] Finished importing tags for {updated}/{len(validated_plan)} competitions in {elapsed:.1f}s.")
     print("    " + ("(DRY-RUN mode active: database was NOT modified)" if args.dry_run else "(Database successfully updated)"))
 
-    print("\n[*] Tags Populated:")
-    for tag_name, count in sorted(tag_stats.items(), key=lambda x: x[1], reverse=True):
-        print(f"    - {tag_name:<25}: {count:4d} competitions")
+    print("\n[*] Tags Populated by Category:")
+    for cat_name, counts in tag_stats.items():
+        print(f"\n  [{cat_name}]")
+        for tag_name, count in sorted(counts.items(), key=lambda x: x[1], reverse=True):
+            print(f"    - {tag_name:<25}: {count:4d} competitions")
     print("=" * 60)
 
 

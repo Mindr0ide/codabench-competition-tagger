@@ -154,6 +154,8 @@ The following is an example of a custom taxonomy with one LLM category and one r
 | `--ollama-url` | Ollama server URL | `http://localhost:11434` |
 | `--output-csv` | Optional CSV export path | `None` |
 | `-l, --limit` | Limit number of competitions to process | `All` |
+| `--think` | Enable native thinking mode for reasoning models (e.g. `qwen3:14b`) | `Disabled` |
+| `--num-predict` | Maximum tokens to generate per competition (recommended `2048` with `--think` for models like `qwen3:14b`) | `512` |
 
 ### 3. `import_tags.py`
 | Flag | Description | Default |
