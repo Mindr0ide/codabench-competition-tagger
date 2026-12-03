@@ -2,7 +2,7 @@
 """Predict Codabench competition tags with Ollama and Regex.
 
 Features:
-- Connects to Ollama (auto-starts local server if not running).
+- Connects to a running Ollama server.
 - Dynamic taxonomy & custom tag definitions via taxonomy.json (or DB export).
 - Structured JSON Schema with reasoning step for high precision.
 - Progressively writes to output JSON (resumes automatically if interrupted).
@@ -12,14 +12,11 @@ import argparse
 import csv
 import json
 import os
-import shutil
-import subprocess
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Tuple
-from urllib.parse import urlparse
 from ollama import Client
 
 from taxonomy import build_prompt_and_schema, extract_regex_tags, load_taxonomy
@@ -43,44 +40,18 @@ def parse_args():
     return parser.parse_args()
 
 
-def start_ollama_if_needed(host: str) -> Client:
-    """Connect to Ollama, or automatically launch 'ollama serve' locally if unreachable."""
+def connect_ollama(host: str) -> Client:
+    """Connect to a running Ollama server or exit with a clear message."""
     if "://" not in host:
         host = f"http://{host}"
     host = host.rstrip("/")
     client = Client(host=host, timeout=30.0)
-
     try:
         client.list()
         print(f"[✓] Ollama is available at {host}")
         return client
-    except Exception:
-        pass
-
-    parsed = urlparse(host)
-    hostname = parsed.hostname or "127.0.0.1"
-    port = parsed.port or 11434
-
-    if hostname not in {"localhost", "127.0.0.1", "::1"}:
-        sys.exit(f"[ERROR] Cannot connect to remote Ollama server at {host}.")
-
-    executable = shutil.which("ollama") or "ollama"
-    env = os.environ.copy()
-    env["OLLAMA_HOST"] = f"{hostname}:{port}"
-
-    print(f"[*] Starting local Ollama server on {hostname}:{port}...")
-    subprocess.Popen([executable, "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    for _ in range(15):
-        time.sleep(1)
-        try:
-            client.list()
-            print(f"[✓] Ollama is ready at {host}")
-            return client
-        except Exception:
-            pass
-
-    sys.exit(f"[ERROR] Ollama server failed to start at {host}. Please run 'ollama serve' manually.")
+    except Exception as exc:
+        sys.exit(f"[ERROR] Cannot connect to Ollama at {host} ({exc}). Please start it first with 'ollama serve'.")
 
 
 def load_input_file(path: str) -> Tuple[List[Dict], Dict[str, List[str]]]:
@@ -107,22 +78,19 @@ def build_competition_text(record: Dict, max_chars: int = 2500) -> str:
     desc = str(record.get("description") or "").strip()
 
     body = [desc] if desc else []
-    pages = record.get("pages", record.get("pages_text", []))
-    if isinstance(pages, list):
-        for p in pages:
-            if isinstance(p, dict):
-                p_title = str(p.get("title") or "").lower()
-                p_content = str(p.get("content") or "").strip()
-                if p_content and any(k in p_title for k in ["overview", "desc", "task", "data", "eval", "rule"]):
-                    body.append(f"[{p.get('title', 'Page')}]: {p_content[:600]}")
-    elif isinstance(pages, str) and pages.strip():
-        body.append(pages.strip()[:1000])
+    for p in record.get("pages") or []:
+        if isinstance(p, dict):
+            p_title = str(p.get("title") or "").lower()
+            p_content = str(p.get("content") or "").strip()
+            if p_content and any(k in p_title for k in ("overview", "desc", "task", "data", "eval", "rule")):
+                body.append(f"[{p.get('title', 'Page')}]: {p_content[:600]}")
 
     text = f"Competition Title: {title}\n\nDescription:\n" + "\n\n".join(body)
     return text[:max_chars]
 
 
 _thread_clients = threading.local()
+_think_supported = True
 
 
 def get_client(host: str) -> Client:
@@ -142,12 +110,12 @@ def query_llm(
     think: bool = False,
     num_predict: int = 512,
 ) -> Dict[str, List[str]]:
-    use_think_param = True
+    global _think_supported
 
     for attempt in range(3):
         try:
             client = get_client(host)
-            chat_kwargs = {"think": think} if use_think_param else {}
+            chat_kwargs = {"think": think} if _think_supported else {}
             resp = client.chat(
                 model=model,
                 messages=[
@@ -165,49 +133,45 @@ def query_llm(
                 predicted = [t for t in data.get(cat, []) if t in allowed]
                 if len(predicted) > 1 and "Other" in predicted:
                     predicted.remove("Other")
-                fallback = ["Other"] if "Other" in allowed else [next(iter(allowed))]
+                fallback = ["Other"] if "Other" in allowed else []
                 result[cat] = predicted or fallback
             return result
         except Exception as exc:
-            if use_think_param and "think" in str(exc).lower():
-                use_think_param = False
+            if _think_supported and "think" in str(exc).lower():
+                _think_supported = False
                 continue
             print(f"[!] LLM attempt {attempt + 1}/3 failed: {exc}", flush=True)
             _thread_clients.client = None
             time.sleep(1 + attempt)
 
     print("[!] All 3 LLM attempts failed — falling back to ['Other'].", flush=True)
-    result = {}
-    for cat in llm_categories:
-        allowed = set(taxonomy[cat]["tags"].keys())
-        result[cat] = ["Other"] if "Other" in allowed else []
-    return result
+    return {cat: (["Other"] if "Other" in taxonomy[cat]["tags"] else []) for cat in llm_categories}
 
 
-def save_progress(results: List[Dict], categories: List[str], output_json: str, output_csv: str = None):
-    """Write results to output file atomically."""
+def save_json(results: List[Dict], output_json: str):
+    """Write results JSON atomically."""
     out_dir = os.path.dirname(os.path.abspath(output_json))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-
     tmp_json = f"{output_json}.tmp"
     with open(tmp_json, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2, ensure_ascii=False)
     os.replace(tmp_json, output_json)
 
-    if output_csv:
-        csv_dir = os.path.dirname(os.path.abspath(output_csv))
-        if csv_dir:
-            os.makedirs(csv_dir, exist_ok=True)
-        tmp_csv = f"{output_csv}.tmp"
-        with open(tmp_csv, "w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f, delimiter=";")
-            writer.writerow(["id", "title", "published"] + categories)
-            for r in results:
-                tags_map = r.get("tags", {})
-                row = [r["id"], r["title"], r["published"]] + [" | ".join(tags_map.get(c, [])) for c in categories]
-                writer.writerow(row)
-        os.replace(tmp_csv, output_csv)
+
+def save_csv(results: List[Dict], categories: List[str], output_csv: str):
+    """Write results CSV atomically."""
+    csv_dir = os.path.dirname(os.path.abspath(output_csv))
+    if csv_dir:
+        os.makedirs(csv_dir, exist_ok=True)
+    tmp_csv = f"{output_csv}.tmp"
+    with open(tmp_csv, "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, delimiter=";")
+        writer.writerow(["id", "title", "published"] + categories)
+        for r in results:
+            tags_map = r.get("tags", {})
+            writer.writerow([r["id"], r["title"], r["published"]] + [" | ".join(tags_map.get(c, [])) for c in categories])
+    os.replace(tmp_csv, output_csv)
 
 
 def main():
@@ -223,8 +187,8 @@ def main():
     print(f"[*] Workers      : {args.workers}")
     print("=" * 70)
 
-    # 1. Connect or start Ollama
-    client = start_ollama_if_needed(args.ollama_url)
+    # 1. Connect to Ollama
+    client = connect_ollama(args.ollama_url)
 
     # 2. Check model availability
     installed = [m.get("model", m.get("name", "")) for m in client.list().get("models", [])]
@@ -288,12 +252,11 @@ def main():
         )
         regex_tags = extract_regex_tags(title, taxonomy)
 
-        combined_tags = {**llm_tags, **regex_tags}
         return {
             "id": cid,
             "title": title,
             "published": published,
-            "tags": combined_tags,
+            "tags": {**llm_tags, **regex_tags},
         }
 
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
@@ -303,9 +266,14 @@ def main():
             with lock:
                 results.append(res)
                 done_count += 1
-                save_progress(results, all_categories, args.output, args.output_csv)
+                if done_count % 10 == 0 or done_count == total_comps:
+                    save_json(results, args.output)
                 tags_summary = " | ".join(f"{k}: {v}" for k, v in res["tags"].items() if v)
                 print(f"[{done_count:4d}/{total_comps:4d}] #{res['id']:<5} '{res['title'][:28]}..' -> {tags_summary}")
+
+    save_json(results, args.output)
+    if args.output_csv:
+        save_csv(results, all_categories, args.output_csv)
 
     print(f"\n[✓] Done! {done_count}/{total_comps} processed in {time.time() - t0:.1f}s.")
     print(f"[✓] Saved to: {args.output}")

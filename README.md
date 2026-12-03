@@ -56,22 +56,25 @@ docker compose exec django python export.py -o output/competitions_to_tag.json
 
 ### 2. Predict tags for exported competitions
 
-`predict.py` connects to Ollama (and starts a local `ollama serve` automatically if none is running), loads your taxonomy and prompt rules from `taxonomy.json` and `taxonomy.py` (see [Custom Taxonomy & Tag Definitions](#custom-taxonomy--tag-definitions)), and classifies each competition. Make sure `taxonomy.py` and `taxonomy.json` are located in the same directory as `predict.py` (unless you specify another JSON path with `--taxonomy`).
+`predict.py` connects to your running Ollama server, loads your taxonomy and prompt rules from `taxonomy.json` and `taxonomy.py` (see [Custom Taxonomy & Tag Definitions](#custom-taxonomy--tag-definitions)), and classifies each competition. Make sure `taxonomy.py` and `taxonomy.json` are located in the same directory as `predict.py` (unless you specify another JSON path with `--taxonomy`).
 
-Results are written atomically to disk after each competition. If the run is interrupted, simply re-run the same command (it skips already processed IDs and resumes automatically where it left off).
+Results are checkpointed atomically to disk every 10 competitions (and at the end of the run). If the run is interrupted, simply re-run the same command (it skips already processed IDs and resumes automatically where it left off).
 
-> **Tip**: You can adapt the model to any Ollama model depending on your hardware specs (e.g., `qwen2.5:14b` is recommended for good accuracy with ~9 GB VRAM, or `qwen2.5:7b` for lighter setups with < 8 GB VRAM).
+> **Tip**: You can adapt the model to any Ollama model depending on your hardware specs (e.g., `qwen3:14b` or `qwen2.5:14b` for good accuracy with ~9 GB VRAM, or `qwen2.5:7b` for lighter setups with < 8 GB VRAM).
 
 ```bash
-# 1. Pull model (e.g. 14b)
-ollama pull qwen2.5:14b
+# 1. Start Ollama server (in a separate terminal, stop it when done)
+ollama serve
 
-# 2. Run prediction
+# 2. Pull model (e.g. 14b)
+ollama pull qwen3:14b
+
+# 3. Run prediction
 python3 predict.py \
     -i output/competitions_to_tag.json \
     -o output/predicted_tags.json \
-    -m qwen2.5:14b \
-    --workers 1
+    -m qwen3:14b \
+    --workers 2
 ```
 
 ---
