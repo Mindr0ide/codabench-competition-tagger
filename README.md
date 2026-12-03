@@ -144,6 +144,7 @@ The following is an example of a custom taxonomy with one LLM category and one r
 |---|---|---|
 | `-o, --output` | Output JSON path | `output/competitions_to_tag.json` |
 | `-a, --all` | Export all competitions (instead of untagged only) | `Disabled` |
+| `--visibility` | Filter by visibility: `all`, `public`, or `private` | `all` |
 | `-l, --limit` | Maximum number of competitions to export | `All` |
 
 ### 2. `predict.py`

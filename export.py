@@ -45,6 +45,12 @@ class CompetitionExportSerializer(serializers.ModelSerializer):
 def parse_args():
     parser = argparse.ArgumentParser(description="Export Codabench competitions and taxonomy for tagging.")
     parser.add_argument("-a", "--all", action="store_true", help="Export all competitions (default: untagged only).")
+    parser.add_argument(
+        "--visibility",
+        choices=("all", "public", "private"),
+        default="all",
+        help="Filter competitions by visibility: all (default), public, or private.",
+    )
     parser.add_argument("-l", "--limit", type=int, default=None, help="Max competitions to export.")
     parser.add_argument("-o", "--output", default="output/competitions_to_tag.json", help="Output JSON path.")
     return parser.parse_args()
@@ -57,6 +63,10 @@ def main():
     print("=" * 60)
 
     qs = Competition.objects.all().prefetch_related("tags", "pages").order_by("-created_when")
+    if args.visibility == "public":
+        qs = qs.filter(published=True)
+    elif args.visibility == "private":
+        qs = qs.filter(published=False)
     if not args.all:
         qs = qs.filter(tags__isnull=True).distinct()
     if args.limit:
