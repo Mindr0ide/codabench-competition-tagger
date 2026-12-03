@@ -106,7 +106,7 @@ By default, `export.py` reads the active `TagCategory` and `Tag` entries from yo
 Each top-level key is a `TagCategory` name with two fields:
 - `"mode"`:
   - `"llm"` — classified by the Ollama model using a strict JSON Schema, a brief reasoning step before outputting tags (which significantly reduces false positives), and the tag descriptions below.
-  - `"regex"` — matched strictly against the competition **title** using regular expressions (such as *Conference* by default).
+  - `"regex"` — matched against the competition text (`title`, `description`, and pages) using regular expressions (such as *Conference* by default).
 - `"tags"`:
   - For `"llm"` mode: maps each tag name to a short description guiding the model.
   - For `"regex"` mode: maps each tag name to a list of regex patterns.
@@ -158,7 +158,7 @@ The following is an example of a custom taxonomy with one LLM category and one r
 | `--output-csv` | Optional CSV export path | `None` |
 | `-l, --limit` | Limit number of competitions to process | `All` |
 | `--think` | Enable native thinking mode for reasoning models (e.g. `qwen3:14b`) | `Disabled` |
-| `--num-predict` | Maximum tokens to generate per competition (recommended `2048` with `--think` for models like `qwen3:14b`) | `512` |
+| `--num-predict` | Maximum tokens to generate per competition (recommended `4096` with `--think` for models like `qwen3:14b`) | `512` |
 
 ### 3. `import_tags.py`
 | Flag | Description | Default |

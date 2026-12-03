@@ -239,10 +239,11 @@ def main():
         title = str(rec.get("title") or "")
         published = rec.get("published", True)
 
+        comp_text = build_competition_text(rec)
         llm_tags = query_llm(
             args.ollama_url,
             args.model,
-            build_competition_text(rec),
+            comp_text,
             system_prompt,
             output_schema,
             llm_categories,
@@ -250,7 +251,7 @@ def main():
             think=args.think,
             num_predict=args.num_predict,
         )
-        regex_tags = extract_regex_tags(title, taxonomy)
+        regex_tags = extract_regex_tags(comp_text, taxonomy)
 
         return {
             "id": cid,
